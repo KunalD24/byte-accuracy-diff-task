@@ -12,21 +12,21 @@ int copy_file(const char *src, const char *dst) {
     int src_fd = open(src, O_RDONLY);
     if (src_fd < 0) {
         perror("Error opening source file");
-        return -1;
+        return 1;
     }
 
     struct stat st;
     if (fstat(src_fd, &st) < 0) {
         perror("Error getting source file info");
         close(src_fd);
-        return -1;
+        return 1;
     }
 
     int dst_fd = open(dst, O_WRONLY | O_CREAT | O_TRUNC, st.st_mode & 0777);
     if (dst_fd < 0) {
         perror("Error opening destination file");
         close(src_fd);
-        return -1;
+        return 1;
     }
 
     char buffer[BUF_SIZE];
@@ -46,7 +46,7 @@ int copy_file(const char *src, const char *dst) {
                 perror("Error seeking in destination file");
                 close(src_fd);
                 close(dst_fd);
-                return -1;
+                return 1;
             }
         } else {
             ssize_t left = bytes_read;
@@ -58,7 +58,7 @@ int copy_file(const char *src, const char *dst) {
                     perror("Error writing to destination file");
                     close(src_fd);
                     close(dst_fd);
-                    return -1;
+                    return 1;
                 }
                 left -= bytes_written;
                 ptr += bytes_written;
@@ -70,7 +70,7 @@ int copy_file(const char *src, const char *dst) {
         perror("Error reading from source file");
         close(src_fd);
         close(dst_fd);
-        return -1;
+        return 1;
     }
 
     close(src_fd);
@@ -81,21 +81,16 @@ int copy_file(const char *src, const char *dst) {
 int main(int argc, char *argv[]) {
     if (argc != 3) {
         fprintf(stderr, "Usage: %s <source_file> <destination_file>\n", argv[0]);
-        return EXIT_FAILURE;
+        return 1;
     }
 
     printf("Copying file: %s -> %s\n", argv[1], argv[2]);
 
     if (copy_file(argv[1], argv[2]) == 0) {
         printf("File copied successfully\n");
+        return 0;
     } else {
         printf("File copy failed\n");
-        return EXIT_FAILURE;
+        return 1;
     }
-
-    printf("\nVerify byte accuracy using binary comparison:\n");
-    printf("   fc /b %s %s\n", argv[1], argv[2]);
-    printf("If the output is empty, the files are identical\n");
-
-    return EXIT_SUCCESS;
 }
